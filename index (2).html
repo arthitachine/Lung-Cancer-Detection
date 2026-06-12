@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>IntelliPulmo AI - Lung & Colon Cancer  & Pneumonia Detection</title>
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+    <header class="banner-header">
+        <div class="banner-bg">
+            <video autoplay muted loop playsinline>
+                <source src="{{ url_for('static', filename='medical_banner_video.mp4') }}" type="video/mp4" />
+            </video>
+        </div>
+        <div class="banner-content">
+            <h1>IntelliPulmo AI</h1>
+            <h3>Lung Cancer, Colon Cancer & Pneumonia Detection</h3>
+            <p class="tagline">Smart Lung Health Detection at Your Fingertips</p>
+        </div>
+    </header>
+    <main>
+        <form id="upload-form" method="POST" enctype="multipart/form-data" action="/predict">
+            <input type="file" name="file" accept="image/*" required />
+            <button type="submit">Predict</button>
+        </form>
+        <div id="result" class="centered"></div>
+        <div id="warning" class="alert" style="display: none;">
+            Prediction results are for informational purposes only.<br />
+            It is <u>not safe</u> to assume a diagnosis from this app.<br />
+            Please consult a qualified doctor for professional advice.
+        </div>
+    </main>
+    <script>
+            document.getElementById('upload-form').onsubmit = async function(e) {
+            e.preventDefault();
+            const fileInput = document.querySelector('input[type=file]');
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData,
+                });
+
+               if (!response.ok) throw new Error('Prediction failed');
+
+                const result = await response.json();
+
+               const classes = [
+                   "Colon Cancer (Adenocarcinoma)",
+                    "Colon Normal",
+                    "Lung Cancer (Adenocarcinoma)",
+                    "Lung Normal",
+                    "Lung Cancer (Squamous)",
+                    "No Pneumonia",
+                    "Pneumonia"
+                ];
+            
+                const scores = result.scores[0];
+
+                let tableHTML = `<table class="result-table">
+                <tr><th>Condition</th><th>Probability (%)</th></tr>`;
+
+                for (let i = 0; i < classes.length; i++) {
+                    tableHTML += `<tr>
+                        <td>${classes[i]}</td>
+                        <td>${(scores[i]*100).toFixed(2)}%</td>
+                    </tr>`;
+                }
+
+                tableHTML += `</table>`;
+
+                document.getElementById('result').innerHTML = 
+                    `<h2>Top Prediction: ${result.predicted_class}</h2>${tableHTML}`;
+
+               document.getElementById('warning').style.display = 'block';
+
+            } catch (error) {
+                alert("Error during prediction: " + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
